@@ -60,6 +60,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const [showTransactionForm, setShowTransactionForm] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Profile states
@@ -74,7 +76,7 @@ function App() {
   const [profileMessage, setProfileMessage] = useState('');
   const [profileError, setProfileError] = useState(false);
 
-  // Verify the saved login session and retrieve the user's profile.
+  // Verify saved login session
   useEffect(() => {
     let cancelled = false;
 
@@ -130,7 +132,7 @@ function App() {
     };
   }, [token]);
 
-  // Handle successful login or registration.
+  // Handle successful login or registration
   function handleAuthSuccess(userData, authToken) {
     sessionStorage.setItem('finoraToken', authToken);
     sessionStorage.setItem(
@@ -142,7 +144,7 @@ function App() {
     setToken(authToken);
   }
 
-  // Logout the current user.
+  // Logout
   function handleLogout() {
     sessionStorage.removeItem('finoraToken');
     sessionStorage.removeItem('finoraUser');
@@ -154,7 +156,7 @@ function App() {
     setLoadError('');
   }
 
-  // Open profile page and load current user details.
+  // Open profile
   function openProfile() {
     setProfileData({
       name: user.name || '',
@@ -168,7 +170,7 @@ function App() {
     setActivePage('Profile');
   }
 
-  // Update the logged-in user's profile.
+  // Update profile
   async function handleProfileUpdate(event) {
     event.preventDefault();
 
@@ -226,7 +228,7 @@ function App() {
     }
   }
 
-  // Load only the logged-in user's transactions.
+  // Load transactions
   useEffect(() => {
     let cancelled = false;
 
@@ -383,7 +385,7 @@ function App() {
     };
   });
 
-  // Six-month income and expense report.
+  // Six-month income and expense report
   const monthlyReport = Array.from({ length: 6 }, (_, index) => {
     const date = new Date(
       selectedYearNumber,
@@ -429,7 +431,7 @@ function App() {
 
   const chartHeight = 150;
 
-  // Add a transaction using the logged-in user's JWT.
+  // Add transaction
   async function handleAddTransaction(event) {
     event.preventDefault();
 
@@ -505,6 +507,7 @@ function App() {
       }
 
       form.reset();
+      setShowTransactionForm(false);
 
       alert('Transaction saved successfully!');
     } catch (error) {
@@ -517,7 +520,7 @@ function App() {
     }
   }
 
-  // Show authentication while checking the saved session.
+  // Authentication check
   if (authChecking) {
     return (
       <div className="auth-page">
@@ -526,7 +529,6 @@ function App() {
     );
   }
 
-  // Show login/register page if the user is not authenticated.
   if (!token || !user) {
     return <Auth onAuthSuccess={handleAuthSuccess} />;
   }
@@ -600,25 +602,12 @@ function App() {
           </div>
 
           <button
-  type="button"
-  onClick={openProfile}
-  style={{
-    display: 'block',
-    visibility: 'visible',
-    opacity: 1,
-    position: 'relative',
-    zIndex: 9999,
-    color: '#000',
-    backgroundColor: '#ffff00',
-    padding: '15px',
-    fontSize: '16px',
-    width: '100%',
-    minHeight: '45px',
-    border: '2px solid red',
-  }}
->
-  My Profile
-</button>
+            type="button"
+            onClick={openProfile}
+            className="nav-item"
+          >
+            My Profile
+          </button>
 
           <button
             className="nav-item"
@@ -647,6 +636,83 @@ function App() {
 
         {activePage === 'Dashboard' && (
           <>
+            {/* Add Transaction - moved to the top */}
+            <div className="add-transaction-top">
+              <button
+                type="button"
+                onClick={() =>
+                  setShowTransactionForm((previous) => !previous)
+                }
+                className="text-button"
+              >
+                {showTransactionForm
+                  ? '− Close Form'
+                  : '+ Add Transaction'}
+              </button>
+
+              {showTransactionForm && (
+                <div className="transaction-form-wrapper">
+                  <form
+                    onSubmit={handleAddTransaction}
+                    className="transaction-form add-transaction-form"
+                  >
+                    <h3>Add a transaction</h3>
+
+                    <input
+                      name="title"
+                      placeholder="Description (e.g. Groceries)"
+                      maxLength="100"
+                      required
+                    />
+
+                    <input
+                      name="amount"
+                      type="number"
+                      placeholder="Amount (₹)"
+                      min="0.01"
+                      step="0.01"
+                      required
+                    />
+
+                    <select name="type" defaultValue="expense">
+                      <option value="expense">Expense</option>
+                      <option value="income">Income</option>
+                    </select>
+
+                    <input
+                      name="category"
+                      placeholder="Category (Food, Salary...)"
+                      maxLength="50"
+                      required
+                    />
+
+                    <input
+                      name="date"
+                      type="date"
+                      defaultValue={new Date().toLocaleDateString('en-CA')}
+                      required
+                    />
+
+                    <div className="transaction-form-actions">
+                      <button
+                        type="button"
+                        className="cancel-transaction-btn"
+                        onClick={() => setShowTransactionForm(false)}
+                        disabled={saving}
+                      >
+                        Cancel
+                      </button>
+
+                      <button type="submit" disabled={saving}>
+                        {saving ? 'Saving...' : 'Save Transaction →'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </div>
+
+            {/* Dashboard welcome section */}
             <section className="welcome-row">
               <div>
                 <p className="eyebrow">
@@ -922,9 +988,7 @@ function App() {
                     <div className="bar-pair">
                       <div
                         className="bar income-bar"
-                        title={`Income ₹${formatMoney(
-                          item.income
-                        )}`}
+                        title={`Income ₹${formatMoney(item.income)}`}
                         style={{
                           height:
                             item.income > 0
@@ -939,9 +1003,7 @@ function App() {
 
                       <div
                         className="bar expense-bar"
-                        title={`Expenses ₹${formatMoney(
-                          item.expenses
-                        )}`}
+                        title={`Expenses ₹${formatMoney(item.expenses)}`}
                         style={{
                           height:
                             item.expenses > 0
@@ -961,54 +1023,6 @@ function App() {
                 ))}
               </div>
             </section>
-
-            <form
-              onSubmit={handleAddTransaction}
-              className="transaction-form"
-            >
-              <h3>Add Transaction</h3>
-
-              <input
-                name="title"
-                placeholder="Transaction name"
-                maxLength="100"
-                required
-              />
-
-              <input
-                name="category"
-                placeholder="Category (Food, Salary...)"
-                maxLength="50"
-                required
-              />
-
-              <input
-                name="amount"
-                type="number"
-                placeholder="Amount (₹)"
-                min="0.01"
-                step="0.01"
-                required
-              />
-
-              <select name="type" defaultValue="expense">
-                <option value="expense">Expense</option>
-                <option value="income">Income</option>
-              </select>
-
-              <input
-                name="date"
-                type="date"
-                defaultValue={new Date().toLocaleDateString(
-                  'en-CA'
-                )}
-                required
-              />
-
-              <button type="submit" disabled={saving}>
-                {saving ? 'Saving...' : 'Save Transaction'}
-              </button>
-            </form>
 
             <section className="panel transactions-panel">
               <div className="panel-heading">
@@ -1061,13 +1075,14 @@ function App() {
                         </span>
 
                         <span className="transaction-date">
-                          {parseDate(
-                            transaction.date
-                          ).toLocaleDateString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
+                          {parseDate(transaction.date).toLocaleDateString(
+                            'en-IN',
+                            {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            }
+                          )}
                         </span>
 
                         <strong
@@ -1077,9 +1092,7 @@ function App() {
                               : 'amount-expense'
                           }
                         >
-                          {transaction.type === 'income'
-                            ? '+'
-                            : '-'}
+                          {transaction.type === 'income' ? '+' : '-'}
                           ₹{formatMoney(transaction.amount)}
                         </strong>
                       </div>
@@ -1170,7 +1183,7 @@ function App() {
           </section>
         )}
 
-        {/* Profile Page */}
+        {/* Profile Page - unchanged */}
         {activePage === 'Profile' && (
           <section className="panel profile-panel">
             <div className="panel-heading">
@@ -1288,4 +1301,5 @@ function App() {
     </div>
   );
 }
+
 export default App;
