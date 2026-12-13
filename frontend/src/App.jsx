@@ -61,7 +61,7 @@ function App() {
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const [showTransactionForm, setShowTransactionForm] = useState(false);
+  const [showTransactionForm, setShowTransactionForm] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Profile states
@@ -540,7 +540,7 @@ function App() {
           <div className="brand-icon">₹</div>
 
           <div>
-            <h2>FinTrack</h2>
+            <h2>Finora</h2>
             <span>PERSONAL FINANCE</span>
           </div>
         </div>
@@ -553,7 +553,7 @@ function App() {
           }`}
           onClick={() => setActivePage('Dashboard')}
         >
-          <span>▦</span> Dashboard
+          <span>▦</span> Overview
         </button>
 
         <button
@@ -636,6 +636,32 @@ function App() {
 
         {activePage === 'Dashboard' && (
           <>
+            {/* Dashboard welcome section */}
+            <section className="welcome-row">
+              <div>
+                <p className="eyebrow">
+                  YOUR FINANCES AT A GLANCE
+                </p>
+
+                <h1>Dashboard</h1>
+
+                <p className="subtitle">
+                  Welcome back, {user.name || 'there'}! <span className="welcome-heart">♥</span>
+                </p>
+              </div>
+
+              <select
+                className="month-select"
+                value={month}
+                onChange={(event) => setMonth(event.target.value)}
+                aria-label="Select dashboard month"
+              >
+                <option>October 2026</option>
+                <option>September 2026</option>
+                <option>August 2026</option>
+              </select>
+            </section>
+
             {/* Add Transaction - moved to the top */}
             <div className="add-transaction-top">
               <button
@@ -656,42 +682,60 @@ function App() {
                     onSubmit={handleAddTransaction}
                     className="transaction-form add-transaction-form"
                   >
-                    <h3>Add a transaction</h3>
+                    <h3><span className="add-icon">＋</span> Add Transaction</h3>
 
-                    <input
-                      name="title"
-                      placeholder="Description (e.g. Groceries)"
-                      maxLength="100"
-                      required
-                    />
+                    <label className="add-field">
+                      Title
+                      <input
+                        name="title"
+                        placeholder="Transaction name"
+                        maxLength="100"
+                        required
+                      />
+                    </label>
 
-                    <input
-                      name="amount"
-                      type="number"
-                      placeholder="Amount (₹)"
-                      min="0.01"
-                      step="0.01"
-                      required
-                    />
+                    <label className="add-field">
+                      Category
+                      <select name="category" defaultValue="Food" required>
+                        <option>Food</option>
+                        <option>Housing</option>
+                        <option>Shopping</option>
+                        <option>Transport</option>
+                        <option>Entertainment</option>
+                        <option>Salary</option>
+                        <option>Other</option>
+                      </select>
+                    </label>
 
-                    <select name="type" defaultValue="expense">
-                      <option value="expense">Expense</option>
-                      <option value="income">Income</option>
-                    </select>
+                    <label className="add-field">
+                      Amount (₹)
+                      <input
+                        name="amount"
+                        type="number"
+                        placeholder="0.00"
+                        min="0.01"
+                        step="0.01"
+                        required
+                      />
+                    </label>
 
-                    <input
-                      name="category"
-                      placeholder="Category (Food, Salary...)"
-                      maxLength="50"
-                      required
-                    />
+                    <label className="add-field">
+                      Type
+                      <select name="type" defaultValue="expense">
+                        <option value="expense">Expense</option>
+                        <option value="income">Income</option>
+                      </select>
+                    </label>
 
-                    <input
-                      name="date"
-                      type="date"
-                      defaultValue={new Date().toLocaleDateString('en-CA')}
-                      required
-                    />
+                    <label className="add-field">
+                      Date
+                      <input
+                        name="date"
+                        type="date"
+                        defaultValue={new Date().toLocaleDateString('en-CA')}
+                        required
+                      />
+                    </label>
 
                     <div className="transaction-form-actions">
                       <button
@@ -711,34 +755,6 @@ function App() {
                 </div>
               )}
             </div>
-
-            {/* Dashboard welcome section */}
-            <section className="welcome-row">
-              <div>
-                <p className="eyebrow">
-                  YOUR FINANCIAL OVERVIEW
-                </p>
-
-                <h1>
-                  Good day! <span>✦</span>
-                </h1>
-
-                <p className="subtitle">
-                  Here's what's happening with your money.
-                </p>
-              </div>
-
-              <select
-                className="month-select"
-                value={month}
-                onChange={(event) => setMonth(event.target.value)}
-                aria-label="Select dashboard month"
-              >
-                <option>October 2026</option>
-                <option>September 2026</option>
-                <option>August 2026</option>
-              </select>
-            </section>
 
             {loadError && (
               <div role="alert" className="panel">
@@ -765,7 +781,12 @@ function App() {
               <article className="summary-card balance-card">
                 <div className="card-heading">
                   <span>Total balance</span>
-                  <span className="card-icon purple">₹</span>
+                  <span className="card-icon purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H20v14H5.5A2.5 2.5 0 0 1 3 16.5v-9Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                      <path d="M3 8h17M16 12h4M17 12a1 1 0 1 0 0 .01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </span>
                 </div>
 
                 <h2>₹{formatMoney(balance)}</h2>
@@ -778,7 +799,11 @@ function App() {
               <article className="summary-card">
                 <div className="card-heading">
                   <span>Total income</span>
-                  <span className="card-icon green">↙</span>
+                  <span className="card-icon green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 3v15m-6-6 6 6 6-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
                 </div>
 
                 <h2>₹{formatMoney(income)}</h2>
@@ -791,7 +816,11 @@ function App() {
               <article className="summary-card">
                 <div className="card-heading">
                   <span>Total expenses</span>
-                  <span className="card-icon orange">↗</span>
+                  <span className="card-icon orange" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 21V6m-6 6 6-6 6 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
                 </div>
 
                 <h2>₹{formatMoney(expenses)}</h2>
@@ -801,28 +830,22 @@ function App() {
                 </p>
               </article>
 
-              <article className="summary-card savings-card">
+              <article className="summary-card monthly-income-card">
                 <div className="card-heading">
-                  <span>Monthly savings</span>
-                  <span className="card-icon blue">✧</span>
+                  <span>Monthly Income</span>
+                  <span className="card-icon blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M3 19V5m0 14h18M6 15l5-5 3 3 6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M16 6h4v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
                 </div>
 
-                <h2>{savingsRate}%</h2>
+                <h2>₹{formatMoney(user.monthlyIncome || 0)}</h2>
 
-                <p className="card-note">
-                  Of income retained
+                <p className="card-note positive">
+                  Your planned monthly income
                 </p>
-
-                <div className="savings-track">
-                  <span
-                    style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(savingsRate, 100)
-                      )}%`,
-                    }}
-                  ></span>
-                </div>
               </article>
             </section>
 
