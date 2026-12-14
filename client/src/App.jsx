@@ -781,9 +781,9 @@ try {
     },
     body: JSON.stringify({
   category: budgetCategory,
-  limit: amount,
+  amount: amount,
   month: budgetMonth,
-   }),
+}),
   });
 
   if (response.status === 401) {
@@ -1227,6 +1227,106 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
       </div>
     </header>
 
+
+          {/* Transaction form */}
+
+{showForm && (
+  <form className="transaction-form" onSubmit={handleSubmit}>
+    <h2>
+      {editingId ? "Edit transaction" : "Add a transaction"}
+    </h2>
+
+    <label>
+      Description
+      <input
+        type="text"
+        placeholder="e.g. Groceries"
+        value={form.title}
+        onChange={(e) =>
+          setForm({ ...form, title: e.target.value })
+        }
+        required
+      />
+    </label>
+
+    <label>
+      Amount (₹)
+      <input
+        type="number"
+        min="0.01"
+        step="0.01"
+        placeholder="Enter amount"
+        value={form.amount}
+        onChange={(e) =>
+          setForm({ ...form, amount: e.target.value })
+        }
+        required
+      />
+    </label>
+
+    <label>
+      Transaction type
+      <select
+        value={form.type}
+        onChange={(e) =>
+          setForm({ ...form, type: e.target.value })
+        }
+      >
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+    </label>
+
+    <label>
+      Category
+      <select
+        value={form.category}
+        onChange={(e) =>
+          setForm({ ...form, category: e.target.value })
+        }
+      >
+        {TRANSACTION_CATEGORIES.map((category) => (
+          <option key={category} value={category}>
+            {category}
+          </option>
+        ))}
+      </select>
+    </label>
+
+    <label>
+      Date
+      <input
+        type="date"
+        value={form.date}
+        onChange={(e) =>
+          setForm({ ...form, date: e.target.value })
+        }
+        required
+      />
+    </label>
+
+    <button
+      className="auth-submit"
+      type="submit"
+      disabled={savingTransaction}
+    >
+      {savingTransaction
+        ? "Saving..."
+        : editingId
+          ? "Update Transaction →"
+          : "Save Transaction →"}
+    </button>
+
+    <button
+      className="secondary-button"
+      type="button"
+      onClick={handleCancelForm}
+    >
+      Cancel
+    </button>
+  </form>
+)}
+
     <section className="welcome-panel">
       <span>WELCOME TO FINORA</span>
 
@@ -1238,23 +1338,53 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
       </p>
     </section>
 
-    <section className="transaction-stats">
-  <article className="transaction-stat">
+<section className="summary-grid">
+  <article className="summary-card">
+    <div className="card-icon purple">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <path d="M2 10h20M6 15h2" />
+      </svg>
+    </div>
     <span>Total Balance</span>
     <h2>{formatCurrency(balance)}</h2>
   </article>
 
-  <article className="transaction-stat">
+  <article className="summary-card">
+    <div className="card-icon green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+      </svg>
+    </div>
     <span>Total Income</span>
     <h2>{formatCurrency(income)}</h2>
   </article>
 
-  <article className="transaction-stat">
+  <article className="summary-card">
+    <div className="card-icon orange">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden="true">
+        <path d="M12 5v14M19 12l-7 7-7-7" />
+      </svg>
+    </div>
     <span>Total Expenses</span>
     <h2>{formatCurrency(expenses)}</h2>
   </article>
 
-  <article className="transaction-stat">
+  <article className="summary-card">
+    <div className="card-icon blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2" />
+      </svg>
+    </div>
     <span>Monthly Income</span>
     <h2>{formatCurrency(monthlyIncome)}</h2>
   </article>
@@ -1442,11 +1572,12 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
         </div>
 
         <input
-          type="month"
-          value={budgetMonth}
-          onChange={(e) => setBudgetMonth(e.target.value)}
-          aria-label="Select budget month"
-        />
+  type="month"
+  value={budgetMonth}
+  onChange={(e) => setBudgetMonth(e.target.value)}
+  required
+  aria-label="Select budget month"
+/>
       </div>
 
       <form className="budget-form" onSubmit={handleBudgetSubmit}>
@@ -1590,13 +1721,12 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
           {editingId ? "Edit transaction" : "Add a transaction"}
         </h2>
 
-        <label className="transaction-field-wide">
-          Transaction title
+        <label>
+          Description
 
           <input
             type="text"
             placeholder="e.g. Groceries"
-            maxLength="120"
             value={form.title}
             onChange={(e) =>
               setForm({
@@ -1680,65 +1810,25 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
           />
         </label>
 
-        <label>
-          Payment method
+        <button
+          className="auth-submit"
+          type="submit"
+          disabled={savingTransaction}
+        >
+          {savingTransaction
+            ? "Saving..."
+            : editingId
+              ? "Update Transaction →"
+              : "Save Transaction →"}
+        </button>
 
-          <select
-            value={form.paymentMethod}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                paymentMethod: e.target.value,
-              })
-            }
-          >
-            {PAYMENT_METHODS.map((method) => (
-              <option key={method} value={method}>
-                {method}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="transaction-field-wide">
-          Description or notes
-
-          <textarea
-            rows="3"
-            maxLength="1000"
-            placeholder="Add any useful details (optional)"
-            value={form.note}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                note: e.target.value,
-              })
-            }
-          />
-        </label>
-
-        <div className="transaction-form-actions">
-          <button
-            className="auth-submit"
-            type="submit"
-            disabled={savingTransaction}
-          >
-            {savingTransaction
-              ? "Saving..."
-              : editingId
-                ? "Update Transaction"
-                : "Save Transaction"}
-          </button>
-
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={handleCancelForm}
-            disabled={savingTransaction}
-          >
-            Cancel
-          </button>
-        </div>
+        <button
+          className="secondary-button"
+          type="button"
+          onClick={handleCancelForm}
+        >
+          Cancel
+        </button>
       </form>
     )}
 
