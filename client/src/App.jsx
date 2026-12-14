@@ -59,6 +59,14 @@ const TRANSACTION_CATEGORIES = [
 "Other",
 ];
 
+const PAYMENT_METHODS = [
+"Cash",
+"Card",
+"Bank Transfer",
+"UPI",
+"Other",
+];
+
 function getToday() {
 const date = new Date();
 const localDate = new Date(
@@ -552,15 +560,18 @@ const [showForm, setShowForm] = useState(false);
 const [editingId, setEditingId] = useState(null);
 
 const [loadingTransactions, setLoadingTransactions] = useState(true);
-const [searchTerm, setSearchTerm] = useState("");
-const filteredTransactions = transactions.filter((transaction) => {
-  const query = searchTerm.toLowerCase().trim();
-
-  return (
-    transaction.title?.toLowerCase().includes(query) ||
-    transaction.category?.toLowerCase().includes(query)
-  );
+const [transactionLoadError, setTransactionLoadError] = useState("");
+const [transactionFeedback, setTransactionFeedback] = useState({
+  type: "",
+  message: "",
 });
+const [deletingTransactionId, setDeletingTransactionId] = useState(null);
+const [searchTerm, setSearchTerm] = useState("");
+const [typeFilter, setTypeFilter] = useState("all");
+const [categoryFilter, setCategoryFilter] = useState("all");
+const [dateFrom, setDateFrom] = useState("");
+const [dateTo, setDateTo] = useState("");
+const [sortOrder, setSortOrder] = useState("newest");
 const [savingTransaction, setSavingTransaction] = useState(false);
 
 const [form, setForm] = useState({
@@ -569,7 +580,40 @@ amount: "",
 type: "expense",
 category: "Food",
 date: getToday(),
+paymentMethod: "Other",
+note: "",
 });
+
+const filteredTransactions = transactions
+  .filter((transaction) => {
+    const query = searchTerm.toLowerCase().trim();
+    const searchableText = `${transaction.title || ""} ${
+      transaction.note || ""
+    }`.toLowerCase();
+
+    return (
+      (!query || searchableText.includes(query)) &&
+      (typeFilter === "all" || transaction.type === typeFilter) &&
+      (categoryFilter === "all" ||
+        transaction.category === categoryFilter) &&
+      (!dateFrom || transaction.date >= dateFrom) &&
+      (!dateTo || transaction.date <= dateTo)
+    );
+  })
+  .sort((first, second) => {
+    if (sortOrder === "highest") {
+      return Number(second.amount) - Number(first.amount);
+    }
+
+    if (sortOrder === "lowest") {
+      return Number(first.amount) - Number(second.amount);
+    }
+
+    const dateDifference =
+      new Date(first.date).getTime() - new Date(second.date).getTime();
+
+    return sortOrder === "oldest" ? dateDifference : -dateDifference;
+  });
 
 function handleUnauthorized() {
 localStorage.removeItem("finora-token");
@@ -594,6 +638,7 @@ let cancelled = false;
 
 async function fetchTransactions() {
   setLoadingTransactions(true);
+  setTransactionLoadError("");
 
   try {
     const response = await fetch(`${API_URL}/transactions`, {
@@ -625,13 +670,16 @@ async function fetchTransactions() {
         date: transaction.date
           ? String(transaction.date).slice(0, 10)
           : "",
+        paymentMethod: transaction.paymentMethod || "Other",
+        note: transaction.note || "",
       }))
     );
   } catch (error) {
     if (!cancelled) {
       console.error("Fetch transactions error:", error);
-
-      alert(error.message || "Unable to load transactions.");
+      setTransactionLoadError(
+        error.message || "Unable to load transactions."
+      );
     }
   } finally {
     if (!cancelled) {
@@ -778,6 +826,22 @@ const expenses = transactions
 );
 
 const balance = income - expenses;
+const currentMonth = getCurrentMonth();
+const currentMonthTransactions = transactions.filter(
+  (transaction) => transaction.date?.slice(0, 7) === currentMonth
+);
+const monthlyIncome = currentMonthTransactions
+  .filter((transaction) => transaction.type === "income")
+  .reduce(
+    (sum, transaction) => sum + Number(transaction.amount || 0),
+    0
+  );
+const monthlyExpenses = currentMonthTransactions
+  .filter((transaction) => transaction.type === "expense")
+  .reduce(
+    (sum, transaction) => sum + Number(transaction.amount || 0),
+    0
+  );
 
 /* Expense chart data */
 
@@ -819,17 +883,25 @@ amount: expenses,
 async function handleSubmit(e) {
 e.preventDefault();
 
+setTransactionFeedback({ type: "", message: "" });
 
 const amount = Number(form.amount);
 
 if (
   !form.title.trim() ||
+  form.title.trim().length > 120 ||
   !Number.isFinite(amount) ||
   amount <= 0 ||
   !form.category.trim() ||
-  !form.date
+  form.category.trim().length > 50 ||
+  !form.date ||
+  !PAYMENT_METHODS.includes(form.paymentMethod) ||
+  form.note.length > 1000
 ) {
-  alert("Please enter valid transaction details.");
+  setTransactionFeedback({
+    type: "error",
+    message: "Please enter valid transaction details.",
+  });
   return;
 }
 
@@ -854,6 +926,8 @@ try {
       type: form.type,
       category: form.category,
       date: form.date,
+      paymentMethod: form.paymentMethod,
+      note: form.note.trim(),
     }),
   });
 
@@ -901,6 +975,8 @@ try {
     type: "expense",
     category: "Food",
     date: getToday(),
+    paymentMethod: "Other",
+    note: "",
   });
 
   setEditingId(null);
@@ -908,15 +984,18 @@ try {
 
   await fetchBudgets(budgetMonth);
 
-  alert(
-    isEditing
-      ? "Transaction updated successfully! 💚"
-      : "Transaction saved successfully! 💚"
-  );
+  setTransactionFeedback({
+    type: "success",
+    message: isEditing
+      ? "Transaction updated successfully."
+      : "Transaction saved successfully.",
+  });
 } catch (error) {
   console.error("Save transaction error:", error);
-
-  alert(error.message || "Unable to save transaction.");
+  setTransactionFeedback({
+    type: "error",
+    message: error.message || "Unable to save transaction.",
+  });
 } finally {
   setSavingTransaction(false);
 }
@@ -931,8 +1010,10 @@ const confirmed = window.confirm(
 "Are you sure you want to delete this transaction?"
 );
 
-
 if (!confirmed) return;
+
+setDeletingTransactionId(id);
+setTransactionFeedback({ type: "", message: "" });
 
 try {
   const response = await fetch(`${API_URL}/transactions/${id}`, {
@@ -955,13 +1036,18 @@ try {
 
   await fetchBudgets(budgetMonth);
 
-  if (data.message) {
-    console.log(data.message);
-  }
+  setTransactionFeedback({
+    type: "success",
+    message: data.message || "Transaction deleted successfully.",
+  });
 } catch (error) {
   console.error("Delete transaction error:", error);
-
-  alert(error.message || "Unable to delete transaction.");
+  setTransactionFeedback({
+    type: "error",
+    message: error.message || "Unable to delete transaction.",
+  });
+} finally {
+  setDeletingTransactionId(null);
 }
 
 
@@ -979,9 +1065,12 @@ setForm({
   type: transaction.type || "expense",
   category: transaction.category || "Other",
   date: transaction.date || getToday(),
+  paymentMethod: transaction.paymentMethod || "Other",
+  note: transaction.note || "",
 });
 
 setShowForm(true);
+setTransactionFeedback({ type: "", message: "" });
 
 window.scrollTo({
   top: 0,
@@ -1004,8 +1093,10 @@ setForm({
   type: "expense",
   category: "Food",
   date: getToday(),
+  paymentMethod: "Other",
+  note: "",
 });
-
+setTransactionFeedback({ type: "", message: "" });
 
 }
 
@@ -1165,7 +1256,12 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
 
   <article className="transaction-stat">
     <span>Monthly Income</span>
-    <h2>{formatCurrency(Number(user?.monthlyIncome || 0))}</h2>
+    <h2>{formatCurrency(monthlyIncome)}</h2>
+  </article>
+
+  <article className="transaction-stat">
+    <span>Monthly Expenses</span>
+    <h2>{formatCurrency(monthlyExpenses)}</h2>
   </article>
 </section>
 
@@ -1181,7 +1277,7 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
         <article className="chart-card">
           <h3>Expense Breakdown</h3>
 
-          <p className="chart-subtitle">Spending by category</p>
+          <p className="chart-subtitle">All recorded expenses by category</p>
 
           {expenseCategoryData.length === 0 ? (
             <div className="chart-empty">
@@ -1253,7 +1349,7 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
           <h3>Income vs Expenses</h3>
 
           <p className="chart-subtitle">
-            Compare your total money flow
+            Compare income and expenses from all transactions
           </p>
 
           <div className="chart-container">
@@ -1494,12 +1590,13 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
           {editingId ? "Edit transaction" : "Add a transaction"}
         </h2>
 
-        <label>
-          Description
+        <label className="transaction-field-wide">
+          Transaction title
 
           <input
             type="text"
             placeholder="e.g. Groceries"
+            maxLength="120"
             value={form.title}
             onChange={(e) =>
               setForm({
@@ -1583,25 +1680,65 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
           />
         </label>
 
-        <button
-          className="auth-submit"
-          type="submit"
-          disabled={savingTransaction}
-        >
-          {savingTransaction
-            ? "Saving..."
-            : editingId
-              ? "Update Transaction →"
-              : "Save Transaction →"}
-        </button>
+        <label>
+          Payment method
 
-        <button
-          className="secondary-button"
-          type="button"
-          onClick={handleCancelForm}
-        >
-          Cancel
-        </button>
+          <select
+            value={form.paymentMethod}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                paymentMethod: e.target.value,
+              })
+            }
+          >
+            {PAYMENT_METHODS.map((method) => (
+              <option key={method} value={method}>
+                {method}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="transaction-field-wide">
+          Description or notes
+
+          <textarea
+            rows="3"
+            maxLength="1000"
+            placeholder="Add any useful details (optional)"
+            value={form.note}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                note: e.target.value,
+              })
+            }
+          />
+        </label>
+
+        <div className="transaction-form-actions">
+          <button
+            className="auth-submit"
+            type="submit"
+            disabled={savingTransaction}
+          >
+            {savingTransaction
+              ? "Saving..."
+              : editingId
+                ? "Update Transaction"
+                : "Save Transaction"}
+          </button>
+
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={handleCancelForm}
+            disabled={savingTransaction}
+          >
+            Cancel
+          </button>
+        </div>
       </form>
     )}
 
@@ -1610,21 +1747,108 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
     <section className="transactions-section" id="transactions">
       <div className="transactions-heading">
         <div>
-          <h2>Recent Transactions</h2>
-          <input
-  type="text"
-  className="transaction-search"
-  placeholder="Search by title or category..."
-  value={searchTerm}
-  onChange={(e) => setSearchTerm(e.target.value)}
-/>
-          <p>Your latest income and expenses</p>
+          <h2>Transaction History</h2>
+          <p>Search, filter, and manage your income and expenses.</p>
         </div>
       </div>
+
+      <div className="transaction-filters">
+        <label className="transaction-filter-search">
+          Search
+          <input
+            type="search"
+            className="transaction-search"
+            placeholder="Search title or description..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Type
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+          >
+            <option value="all">All types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </label>
+
+        <label>
+          Category
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="all">All categories</option>
+            {[...new Set(transactions.map((transaction) => transaction.category))]
+              .filter(Boolean)
+              .sort((first, second) => first.localeCompare(second))
+              .map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+          </select>
+        </label>
+
+        <label>
+          From
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+          />
+        </label>
+
+        <label>
+          To
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Sort by
+          <select
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="highest">Highest amount</option>
+            <option value="lowest">Lowest amount</option>
+          </select>
+        </label>
+      </div>
+
+      {dateFrom && dateTo && dateFrom > dateTo && (
+        <p className="transaction-filter-error" role="alert">
+          The start date must be on or before the end date.
+        </p>
+      )}
+
+      {transactionFeedback.message && (
+        <div
+          className={`transaction-feedback ${transactionFeedback.type}`}
+          role={transactionFeedback.type === "error" ? "alert" : "status"}
+        >
+          {transactionFeedback.message}
+        </div>
+      )}
 
       {loadingTransactions ? (
         <div className="empty-transactions">
           <h3>Loading transactions...</h3>
+        </div>
+      ) : transactionLoadError ? (
+        <div className="empty-transactions" role="alert">
+          <h3>Transactions could not be loaded</h3>
+          <p>{transactionLoadError}</p>
         </div>
       ) : transactions.length === 0 ? (
         <div className="empty-transactions">
@@ -1644,6 +1868,25 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
             + Add your first transaction
           </button>
         </div>
+      ) : filteredTransactions.length === 0 ? (
+        <div className="empty-transactions">
+          <h3>No matching transactions</h3>
+          <p>Try changing your search or filters.</p>
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={() => {
+              setSearchTerm("");
+              setTypeFilter("all");
+              setCategoryFilter("all");
+              setDateFrom("");
+              setDateTo("");
+              setSortOrder("newest");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
       ) : (
         <div className="transaction-list">
           {filteredTransactions.map((transaction) => (
@@ -1659,9 +1902,19 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
                 <strong>{transaction.title}</strong>
 
                 <span>
-                  {transaction.category} · {transaction.date}
+                  {transaction.category} · {transaction.date} ·{" "}
+                  {transaction.paymentMethod || "Other"}
                 </span>
+                {transaction.note && (
+                  <small>{transaction.note}</small>
+                )}
               </div>
+
+              <span
+                className={`transaction-type-badge ${transaction.type}`}
+              >
+                {transaction.type === "income" ? "Income" : "Expense"}
+              </span>
 
               <strong
                 className={
@@ -1688,10 +1941,11 @@ return ( <div className="dashboard-page"> <aside className="sidebar"> <Link to="
                 className="delete-transaction"
                 type="button"
                 onClick={() => deleteTransaction(transaction.id)}
+                disabled={deletingTransactionId === transaction.id}
                 aria-label={`Delete ${transaction.title}`}
                 title="Delete transaction"
               >
-                ×
+                {deletingTransactionId === transaction.id ? "…" : "×"}
               </button>
             </article>
           ))}

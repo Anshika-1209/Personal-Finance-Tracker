@@ -7,7 +7,11 @@ try {
 const { month } = req.query;
 
 
-if (!/^\d{4}-\d{2}$/.test(month || "")) {
+if (
+  !/^\d{4}-\d{2}$/.test(month || "") ||
+  Number(month.slice(5, 7)) < 1 ||
+  Number(month.slice(5, 7)) > 12
+) {
   return res.status(400).json({
     message: "Please provide a valid month in YYYY-MM format.",
   });
@@ -65,7 +69,7 @@ return `${year}-${String(monthNumber + 1).padStart(2, "0")}`;
 
 async function createOrUpdateBudget(req, res) {
 try {
-const { category, amount, month } = req.body;
+const { category, amount, month } = req.body || {};
 const numericAmount = Number(amount);
 
 
@@ -73,11 +77,13 @@ if (
   !category ||
   typeof category !== "string" ||
   !category.trim() ||
-  !/^\d{4}-\d{2}$/.test(month || "") ||
+  typeof month !== "string" ||
+  !/^\d{4}-\d{2}$/.test(month) ||
   Number(month.slice(5, 7)) < 1 ||
   Number(month.slice(5, 7)) > 12 ||
+  category.trim().length > 50 ||
   !Number.isFinite(numericAmount) ||
-  numericAmount <= 0
+  numericAmount < 1
 ) {
   return res.status(400).json({
     message: "Enter a valid category, month, and positive budget amount.",
@@ -96,7 +102,7 @@ const budget = await Budget.findOneAndUpdate(
     },
   },
   {
-    new: true,
+    returnDocument: "after",
     upsert: true,
     runValidators: true,
     setDefaultsOnInsert: true,

@@ -12,6 +12,7 @@ const transactionSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      maxlength: 120,
     },
 
     amount: {
@@ -22,14 +23,25 @@ const transactionSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: ["income", "expense"],
+      enum: ["income", "expense", "transfer"],
       required: true,
+    },
+
+    accountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Account",
+    },
+
+    transferAccountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Account",
     },
 
     category: {
       type: String,
       required: true,
       trim: true,
+      maxlength: 50,
     },
 
     date: {
@@ -38,10 +50,17 @@ const transactionSchema = new mongoose.Schema(
       default: Date.now,
     },
 
+    paymentMethod: {
+      type: String,
+      enum: ["Cash", "Card", "Bank Transfer", "UPI", "Other"],
+      default: "Cash",
+    },
+
     note: {
       type: String,
       trim: true,
       default: "",
+      maxlength: 1000,
     },
   },
   {
