@@ -32,6 +32,18 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+
+    overallBalanceTarget: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    financialRevision: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
   },
   {
     timestamps: true,
