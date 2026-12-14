@@ -1967,3 +1967,71 @@ outline-offset: 3px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.summary-card {
+  position: relative;
+  background: #111c1b;
+  border: 1px solid #293b38;
+  border-radius: 24px;
+  padding: 28px;
+  min-height: 175px;
+}
+
+.card-icon {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-icon svg {
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px;
+  max-height: 22px;
+  display: block;
+}
+
+.card-icon.purple {
+  background: rgba(167, 120, 255, 0.15);
+  color: #b68aff;
+}
+
+.card-icon.green {
+  background: rgba(153, 255, 77, 0.13);
+  color: #9cff4d;
+}
+
+.card-icon.orange {
+  background: rgba(255, 174, 91, 0.15);
+  color: #ffae5b;
+}
+
+.card-icon.blue {
+  background: rgba(91, 174, 255, 0.15);
+  color: #5baeff;
+}
+
+.summary-card h2 {
+  margin-top: 24px;
+  color: #9cff4d;
+  font-size: 30px;
+}
+
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
