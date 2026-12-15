@@ -538,8 +538,20 @@ user = JSON.parse(localStorage.getItem("finora-user") || "null");
 user = null;
 }
 
-const [transactions, setTransactions]= useState([]);
+
+const [transactions, setTransactions] = useState([]);
 const [budgets, setBudgets] = useState([]);
+
+const [dashboardSummary, setDashboardSummary] = useState({
+  income: 0,
+  expenses: 0,
+  balance: 0,
+  savingsRate: 0,
+  categoryReport: [],
+  monthlyReport: [],
+});
+
+const [loadingSummary, setLoadingSummary] = useState(true);
 
 const [budgetCategory, setBudgetCategory] = useState("Food");
 const [budgetAmount, setBudgetAmount] = useState("");
@@ -553,6 +565,7 @@ const [editingId, setEditingId] = useState(null);
 
 const [loadingTransactions, setLoadingTransactions] = useState(true);
 const [searchTerm, setSearchTerm] = useState("");
+
 const filteredTransactions = transactions.filter((transaction) => {
   const query = searchTerm.toLowerCase().trim();
 
@@ -561,6 +574,7 @@ const filteredTransactions = transactions.filter((transaction) => {
     transaction.category?.toLowerCase().includes(query)
   );
 });
+
 const [savingTransaction, setSavingTransaction] = useState(false);
 
 const [form, setForm] = useState({
@@ -733,7 +747,7 @@ try {
     },
     body: JSON.stringify({
   category: budgetCategory,
-  amount: amount,
+   limit : amount,
   month: budgetMonth,
 }),
   });
