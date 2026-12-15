@@ -811,7 +811,7 @@ try {
     },
     body: JSON.stringify({
   category: budgetCategory,
-   limit : amount,
+  amount : amount,
   month: budgetMonth,
 }),
   });
