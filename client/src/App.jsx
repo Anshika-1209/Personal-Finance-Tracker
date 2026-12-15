@@ -663,6 +663,70 @@ return () => {
 
 }, [token]);
 
+/* Load dashboard analytics from backend */
+
+useEffect(() => {
+  if (!token) {
+    setLoadingSummary(false);
+    return;
+  }
+
+  let cancelled = false;
+
+  async function fetchDashboardSummary() {
+    try {
+      setLoadingSummary(true);
+
+      const response = await fetch(
+        `${API_URL}/dashboard-summary`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await readResponse(response);
+
+      if (!cancelled) {
+        setDashboardSummary({
+          income: Number(data.income || 0),
+          expenses: Number(data.expenses || 0),
+          balance: Number(data.balance || 0),
+          savingsRate: Number(data.savingsRate || 0),
+          categoryReport: Array.isArray(data.categoryReport)
+            ? data.categoryReport
+            : [],
+          monthlyReport: Array.isArray(data.monthlyReport)
+            ? data.monthlyReport
+            : [],
+        });
+      }
+    } catch (error) {
+      if (!cancelled) {
+        console.error("Dashboard analytics error:", error);
+        alert(error.message || "Unable to load dashboard analytics.");
+      }
+    } finally {
+      if (!cancelled) {
+        setLoadingSummary(false);
+      }
+    }
+  }
+
+  fetchDashboardSummary();
+
+  return () => {
+    cancelled = true;
+  };
+}, [token]);
+
+
 /* Load budgets */
 
 async function fetchBudgets(month = budgetMonth) {
