@@ -841,55 +841,33 @@ try {
 
 /* Transaction totals */
 
-const income = transactions
-.filter((transaction) => transaction.type === "income")
-.reduce(
-(sum, transaction) => sum + Number(transaction.amount || 0),
-0
-);
 
-const expenses = transactions
-.filter((transaction) => transaction.type === "expense")
-.reduce(
-(sum, transaction) => sum + Number(transaction.amount || 0),
-0
-);
+/* Transaction totals from backend analytics */
 
-const balance = income - expenses;
+const income = Number(dashboardSummary.income || 0);
 
-/* Expense chart data */
+const expenses = Number(dashboardSummary.expenses || 0);
 
-const expenseCategoryData = Object.values(
-transactions
-.filter((transaction) => transaction.type === "expense")
-.reduce((categories, transaction) => {
-const category = transaction.category || "Other";
+const balance = Number(dashboardSummary.balance || 0);
 
+/* Expense chart data from backend analytics */
 
-    if (!categories[category]) {
-      categories[category] = {
-        name: category,
-        value: 0,
-      };
-    }
-
-    categories[category].value += Number(transaction.amount || 0);
-
-    return categories;
-  }, {})
-
-
+const expenseCategoryData = dashboardSummary.categoryReport.map(
+  (item) => ({
+    name: item._id || item.category || "Other",
+    value: Number(item.total || 0),
+  })
 );
 
 const incomeExpenseData = [
-{
-name: "Income",
-amount: income,
-},
-{
-name: "Expenses",
-amount: expenses,
-},
+  {
+    name: "Income",
+    amount: income,
+  },
+  {
+    name: "Expenses",
+    amount: expenses,
+  },
 ];
 
 /* Add or edit transaction */
