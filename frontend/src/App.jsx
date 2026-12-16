@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import './App.css';
 import Auth from './Auth.jsx';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL =
+  import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const categoryColors = {
   Housing: '#7c5cff',
