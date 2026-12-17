@@ -25,7 +25,7 @@ Legend,
 
 import "./App.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://finora-backend-4r89.onrender.com/api";
 
 const CHART_COLORS = [
 "#a7f36a",
@@ -1796,7 +1796,7 @@ function Profile() {
   useEffect(() => {
     const token = localStorage.getItem("finora-token");
 
-    fetch("http://localhost:5000/api/profile", {
+    fetch(`${API_URL}/profile`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -1817,7 +1817,7 @@ function Profile() {
 
     const token = localStorage.getItem("finora-token");
 
-    const res = await fetch("http://localhost:5000/api/profile", {
+    const res = await fetch(`${API_URL}/profile`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
