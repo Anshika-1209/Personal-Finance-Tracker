@@ -67,7 +67,7 @@ mongoose
     startCronJobs();
 
     app.listen(PORT, () => {
-      console.log(`Finora server running on port ${PORT}`);
+      console.log(`Finora server running on port ${PORT}💚`);
     });
   })
   .catch((error) => {
